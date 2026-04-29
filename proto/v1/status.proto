@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package symphony.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "symphony/proto/v1;statusv1";
+
+// StatusService exposes the orchestrator runtime snapshot. The same .proto
+// is intended to compile with Google's internal Stubby codegen for an
+// internal deployment; only the wrapper changes.
+service StatusService {
+  // GetStatus returns a single point-in-time snapshot.
+  rpc GetStatus(GetStatusRequest) returns (Snapshot);
+
+  // WatchStatus streams snapshots: an immediate one on subscribe, then a
+  // fresh one on every poll tick.
+  rpc WatchStatus(WatchStatusRequest) returns (stream Snapshot);
+}
+
+message GetStatusRequest {}
+message WatchStatusRequest {}
+
+message Snapshot {
+  google.protobuf.Timestamp timestamp = 1;
+  repeated RunningSnapshot running = 2;
+  repeated RetrySnapshot retrying = 3;
+}
+
+message RunningSnapshot {
+  string issue_id = 1;
+  string issue_identifier = 2;
+  string state = 3;
+  int32 attempt = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp last_activity = 6;
+}
+
+message RetrySnapshot {
+  string issue_id = 1;
+  string issue_identifier = 2;
+  int32 attempt = 3;
+  bool is_continuation = 4;
+  string last_error = 5;
+}
